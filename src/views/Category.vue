@@ -1,5 +1,5 @@
 <template>
-  <div class="h-screen flex flex-col bg-gray-50 pb-14">
+  <div class="h-screen flex flex-col bg-gray-50 pb-20">
     <div class="bg-primary px-4 py-3">
       <h1 class="text-white text-lg font-bold">图书分类</h1>
     </div>

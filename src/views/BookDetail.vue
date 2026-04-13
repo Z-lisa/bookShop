@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen bg-gray-50 pb-20">
+  <div class="min-h-screen bg-gray-50 pb-28">
     <div class="bg-primary px-4 py-3 flex items-center justify-between">
       <div class="flex items-center gap-3" @click="goBack">
         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -354,7 +354,7 @@
 
     <!-- 添加评价弹窗 -->
     <div v-if="showAddReview" class="fixed inset-0 bg-black/50 z-100" @click.self="showAddReview = false">
-      <div class="fixed bottom-0 left-0 right-0 bg-white rounded-t-2xl max-h-[80vh] overflow-y-auto">
+      <div class="fixed bottom-0 left-0 right-0 bg-white rounded-t-2xl max-h-[80vh] overflow-y-auto pb-safe">
         <div class="sticky top-0 bg-white px-4 py-3 border-b flex items-center justify-between">
           <span class="text-lg font-bold">添加评价</span>
           <button @click="showAddReview = false">
@@ -415,11 +415,13 @@ import { useRoute, useRouter } from 'vue-router'
 import { getBookById, categories } from '../data/books'
 import { useCartStore } from '../stores/cart'
 import { useFavoritesStore } from '../stores/favorites'
+import { useUserStore } from '../stores/user'
 
 const route = useRoute()
 const router = useRouter()
 const cartStore = useCartStore()
 const favoritesStore = useFavoritesStore()
+const userStore = useUserStore()
 
 const book = ref(null)
 const showDescription = ref(true)
@@ -494,6 +496,14 @@ const increaseQuantity = () => {
 }
 
 const toggleFavorite = () => {
+  // 游客不能收藏
+  if (userStore.isGuest) {
+    showToastMessage('请先登录后再收藏')
+    setTimeout(() => {
+      router.push('/login')
+    }, 1500)
+    return
+  }
   if (book.value) {
     favoritesStore.toggleFavorite(book.value)
     showToastMessage(isFavorite.value ? '已取消收藏' : '收藏成功')
@@ -513,6 +523,14 @@ const showToastMessage = (message) => {
 }
 
 const handleAddToCart = () => {
+  // 游客不能加购物车
+  if (userStore.isGuest) {
+    showToastMessage('请先登录后再加入购物车')
+    setTimeout(() => {
+      router.push('/login')
+    }, 1500)
+    return
+  }
   if (book.value) {
     cartStore.addToCart(book.value, quantity.value)
     showToastMessage('已加入购物车')
@@ -520,10 +538,59 @@ const handleAddToCart = () => {
 }
 
 const handleBuyNow = () => {
+  // 游客不能直接购买
+  if (userStore.isGuest) {
+    showToastMessage('请先登录后再购买')
+    setTimeout(() => {
+      router.push('/login')
+    }, 1500)
+    return
+  }
   if (book.value) {
     cartStore.addToCart(book.value, quantity.value)
     router.push('/checkout')
   }
+}
+
+const submitReview = () => {
+  if (!newReview.value.content.trim()) {
+    showToastMessage('请输入评价内容')
+    return
+  }
+  if (!book.value) {
+    showToastMessage('图书信息不存在')
+    return
+  }
+
+  // 创建新评价
+  const review = {
+    user: userStore.userInfo?.name || '匿名用户',
+    rating: newReview.value.rating,
+    content: newReview.value.content.trim(),
+    date: new Date().toLocaleString('zh-CN', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }),
+    likes: 0
+  }
+
+  // 添加到图书评价列表
+  if (!book.value.reviews) {
+    book.value.reviews = []
+  }
+  book.value.reviews.unshift(review)
+
+  // 重置表单
+  newReview.value = {
+    rating: 5,
+    content: ''
+  }
+
+  // 关闭弹窗
+  showAddReview.value = false
+
+  showToastMessage('评价提交成功')
 }
 
 const startSlideTimer = () => {

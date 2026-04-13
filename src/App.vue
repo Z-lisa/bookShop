@@ -1,8 +1,10 @@
 <template>
   <div class="min-h-screen bg-gray-100">
-    <router-view v-slot="{ Component }">
-      <transition name="fade" mode="out-in">
-        <component :is="Component" />
+    <router-view v-slot="{ Component, route }">
+      <transition name="fade" mode="out-in" appear>
+        <keep-alive :include="cachedViews">
+          <component :is="Component" :key="route.fullPath" />
+        </keep-alive>
       </transition>
     </router-view>
     <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-50 safe-area-bottom">
@@ -25,10 +27,13 @@
 </template>
 
 <script setup>
-import { h } from 'vue'
+import { h, ref } from 'vue'
 import { useCartStore } from './stores/cart'
 
 const cartStore = useCartStore()
+
+// 缓存的视图组件名称
+const cachedViews = ref(['Home', 'Category', 'Cart', 'Profile'])
 
 const HomeIcon = {
   render: () => h('svg', {

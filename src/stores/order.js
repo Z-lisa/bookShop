@@ -1,23 +1,46 @@
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useUserStore } from './user'
 
 export const useOrderStore = defineStore('order', () => {
   const userStore = useUserStore()
-  
-  // 根据用户类型存储不同的订单数据
+
+  // 根据用户ID获取存储key
   const getStorageKey = () => {
-    return userStore.isGuest ? 'guest_orders' : 'orders'
+    const userId = userStore.userInfo?.id || 'guest'
+    return `orders_${userId}`
   }
-  
-  const orders = ref(JSON.parse(localStorage.getItem(getStorageKey()) || '[]'))
+
+  const orders = ref([])
+
+  // 加载订单数据
+  const loadOrders = () => {
+    const key = getStorageKey()
+    orders.value = JSON.parse(localStorage.getItem(key) || '[]')
+  }
+
+  // 初始化加载
+  loadOrders()
+
+  // 监听用户ID变化，重新加载订单
+  watch(() => userStore.userInfo?.id, () => {
+    loadOrders()
+  })
 
   const saveToLocalStorage = () => {
     // 游客不保存订单数据
     if (userStore.isGuest) {
       return
     }
-    localStorage.setItem(getStorageKey(), JSON.stringify(orders.value))
+    const key = getStorageKey()
+    localStorage.setItem(key, JSON.stringify(orders.value))
+  }
+
+  // 强制保存到localStorage（用于确保支付状态被保存）
+  const forceSave = () => {
+    if (userStore.isGuest) return
+    const key = getStorageKey()
+    localStorage.setItem(key, JSON.stringify(orders.value))
   }
 
   const pendingOrders = computed(() => {
@@ -68,24 +91,29 @@ export const useOrderStore = defineStore('order', () => {
   }
 
   const payOrder = (orderId, payMethod) => {
-    const order = orders.value.find(o => o.id === orderId)
-    if (order) {
-      order.status = 'paid'
-      order.payMethod = payMethod
-      order.payTime = new Date().toLocaleString('zh-CN', { 
-        year: 'numeric', 
-        month: '2-digit', 
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit'
-      })
-      
+    const orderIndex = orders.value.findIndex(o => o.id === orderId)
+    if (orderIndex > -1) {
+      // 创建新对象以确保响应式更新
+      orders.value[orderIndex] = {
+        ...orders.value[orderIndex],
+        status: 'paid',
+        payMethod: payMethod,
+        payTime: new Date().toLocaleString('zh-CN', {
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit'
+        })
+      }
+
       // 更新用户消费金额（仅限登录用户）
       if (!userStore.isGuest) {
-        userStore.updateSpending(order.totalPrice)
+        userStore.updateSpending(orders.value[orderIndex].totalPrice)
       }
-      
+
       saveToLocalStorage()
+      forceSave() // 确保支付状态被保存
     }
   }
 
