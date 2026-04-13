@@ -1,11 +1,45 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
+import { useUserStore } from './user'
 
 export const useAddressStore = defineStore('address', () => {
-  const addresses = ref(JSON.parse(localStorage.getItem('addresses') || '[]'))
+  const userStore = useUserStore()
+  
+  const getStorageKey = () => {
+    return `${userStore.getUserStoragePrefix()}addresses`
+  }
+  
+  const addresses = ref([])
+
+  const loadAddresses = () => {
+    addresses.value = JSON.parse(localStorage.getItem(getStorageKey()) || '[]')
+    // 如果没有地址，添加默认地址（仅限登录用户）
+    if (addresses.value.length === 0 && !userStore.isGuest) {
+      addresses.value = [
+        {
+          id: 'addr_default',
+          name: '张三',
+          phone: '138****8888',
+          province: '北京市',
+          city: '北京市',
+          district: '朝阳区',
+          detail: '建国路xx号xx小区xx号楼xx单元xx室',
+          isDefault: true
+        }
+      ]
+      saveToLocalStorage()
+    }
+  }
+
+  loadAddresses()
+
+  // 监听用户变化，重新加载数据
+  watch(() => userStore.userInfo?.id, () => {
+    loadAddresses()
+  })
 
   const saveToLocalStorage = () => {
-    localStorage.setItem('addresses', JSON.stringify(addresses.value))
+    localStorage.setItem(getStorageKey(), JSON.stringify(addresses.value))
   }
 
   const defaultAddress = () => {
@@ -53,22 +87,6 @@ export const useAddressStore = defineStore('address', () => {
     return addresses.value.find(a => a.id === id)
   }
 
-  if (addresses.value.length === 0) {
-    addresses.value = [
-      {
-        id: 'addr_default',
-        name: '张三',
-        phone: '138****8888',
-        province: '北京市',
-        city: '北京市',
-        district: '朝阳区',
-        detail: '建国路xx号xx小区xx号楼xx单元xx室',
-        isDefault: true
-      }
-    ]
-    saveToLocalStorage()
-  }
-
   return {
     addresses,
     defaultAddress,
@@ -76,6 +94,7 @@ export const useAddressStore = defineStore('address', () => {
     updateAddress,
     deleteAddress,
     setDefault,
-    getAddressById
+    getAddressById,
+    loadAddresses
   }
 })

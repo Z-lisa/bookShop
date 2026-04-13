@@ -1,22 +1,35 @@
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useUserStore } from './user'
 
 export const useOrderStore = defineStore('order', () => {
   const userStore = useUserStore()
   
-  // 根据用户类型存储不同的订单数据
+  // 根据用户类型和用户ID存储不同的订单数据（用户隔离）
   const getStorageKey = () => {
-    return userStore.isGuest ? 'guest_orders' : 'orders'
+    return `${userStore.getUserStoragePrefix()}orders`
   }
   
-  const orders = ref(JSON.parse(localStorage.getItem(getStorageKey()) || '[]'))
+  const orders = ref([])
+  
+  // 加载当前用户的订单数据
+  const loadOrders = () => {
+    orders.value = JSON.parse(localStorage.getItem(getStorageKey()) || '[]')
+  }
+  
+  // 初始化加载
+  loadOrders()
+
+  // 监听用户登录状态变化，重新加载数据
+  watch(() => userStore.isLoggedIn, () => {
+    loadOrders()
+  }, { deep: true })
+
+  watch(() => userStore.userInfo?.id, () => {
+    loadOrders()
+  })
 
   const saveToLocalStorage = () => {
-    // 游客不保存订单数据
-    if (userStore.isGuest) {
-      return
-    }
     localStorage.setItem(getStorageKey(), JSON.stringify(orders.value))
   }
 
@@ -167,6 +180,7 @@ export const useOrderStore = defineStore('order', () => {
     updateOrderItems,
     getOrderById,
     getOrdersByStatus,
-    deleteOrder
+    deleteOrder,
+    loadOrders
   }
 })
