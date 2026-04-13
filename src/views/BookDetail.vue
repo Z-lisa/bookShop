@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen bg-gray-50 pb-20">
+  <div class="min-h-screen bg-gray-50 pb-32">
     <div class="bg-primary px-4 py-3 flex items-center justify-between">
       <div class="flex items-center gap-3" @click="goBack">
         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -370,13 +370,16 @@
               <button 
                 v-for="n in 5" 
                 :key="n"
-                class="w-10 h-10 rounded-full flex items-center justify-center text-2xl transition-colors"
-                :class="n <= newReview.rating ? 'text-yellow-400' : 'text-gray-300'"
-                @click="newReview.rating = n"
+                type="button"
+                class="w-10 h-10 rounded-full flex items-center justify-center transition-transform hover:scale-110"
+                @click="setRating(n)"
               >
-                ⭐
+                <svg class="w-8 h-8" :class="n <= newReview.rating ? 'text-yellow-400' : 'text-gray-300'" fill="currentColor" viewBox="0 0 20 20">
+                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                </svg>
               </button>
             </div>
+            <p class="text-sm text-gray-500 mt-2">当前评分: {{ newReview.rating }} 星</p>
           </div>
           
           <div>
@@ -390,6 +393,7 @@
           </div>
           
           <button 
+            type="button"
             class="w-full h-12 rounded-lg bg-primary text-white font-medium"
             :disabled="!newReview.content"
             :class="!newReview.content ? 'opacity-50' : ''"
@@ -415,11 +419,13 @@ import { useRoute, useRouter } from 'vue-router'
 import { getBookById, categories } from '../data/books'
 import { useCartStore } from '../stores/cart'
 import { useFavoritesStore } from '../stores/favorites'
+import { useUserStore } from '../stores/user'
 
 const route = useRoute()
 const router = useRouter()
 const cartStore = useCartStore()
 const favoritesStore = useFavoritesStore()
+const userStore = useUserStore()
 
 const book = ref(null)
 const showDescription = ref(true)
@@ -494,10 +500,18 @@ const increaseQuantity = () => {
 }
 
 const toggleFavorite = () => {
+  if (userStore.isGuest) {
+    showToastMessage('请先登录')
+    return
+  }
   if (book.value) {
     favoritesStore.toggleFavorite(book.value)
     showToastMessage(isFavorite.value ? '已取消收藏' : '收藏成功')
   }
+}
+
+const setRating = (n) => {
+  newReview.value.rating = n
 }
 
 const handleShare = () => {
@@ -513,6 +527,10 @@ const showToastMessage = (message) => {
 }
 
 const handleAddToCart = () => {
+  if (userStore.isGuest) {
+    showToastMessage('请先登录')
+    return
+  }
   if (book.value) {
     cartStore.addToCart(book.value, quantity.value)
     showToastMessage('已加入购物车')
@@ -520,9 +538,37 @@ const handleAddToCart = () => {
 }
 
 const handleBuyNow = () => {
+  if (userStore.isGuest) {
+    showToastMessage('请先登录')
+    return
+  }
   if (book.value) {
     cartStore.addToCart(book.value, quantity.value)
     router.push('/checkout')
+  }
+}
+
+const submitReview = () => {
+  if (!newReview.value.content) return
+  
+  if (book.value) {
+    if (!book.value.reviews) {
+      book.value.reviews = []
+    }
+    book.value.reviews.unshift({
+      user: userStore.userInfo?.name || '匿名用户',
+      rating: newReview.value.rating,
+      content: newReview.value.content,
+      date: new Date().toLocaleDateString('zh-CN'),
+      likes: 0
+    })
+    
+    showToastMessage('评价成功')
+    showAddReview.value = false
+    newReview.value = {
+      rating: 5,
+      content: ''
+    }
   }
 }
 

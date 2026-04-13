@@ -2,15 +2,14 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 
 export const useUserStore = defineStore('user', () => {
-  // 从 localStorage 读取登录状态
   const isLoggedIn = ref(JSON.parse(localStorage.getItem('isLoggedIn') || 'false'))
   const userInfo = ref(JSON.parse(localStorage.getItem('userInfo') || 'null'))
+  const lastUserName = ref(localStorage.getItem('lastUserName') || '')
 
   const isGuest = computed(() => !isLoggedIn.value)
   
-  // VIP会员相关计算属性
   const isVIP = computed(() => userInfo.value?.isVIP || false)
-  const vipDiscount = computed(() => isVIP.value ? 0.85 : 1) // 会员85折
+  const vipDiscount = computed(() => isVIP.value ? 0.85 : 1)
   const totalSpent = computed(() => userInfo.value?.totalSpent || 0)
   const canBecomeVIP = computed(() => totalSpent.value >= 500 && !isVIP.value)
 
@@ -19,8 +18,21 @@ export const useUserStore = defineStore('user', () => {
     localStorage.setItem('userInfo', JSON.stringify(userInfo.value))
   }
 
-  // 登录
   const login = (userData) => {
+    const currentUserName = userData.name
+    
+    if (lastUserName.value && lastUserName.value !== currentUserName) {
+      localStorage.removeItem('orders')
+      localStorage.removeItem('cart')
+      localStorage.removeItem('selectedItems')
+      localStorage.removeItem('favorites')
+      localStorage.removeItem('addresses')
+      localStorage.removeItem('userCoupons')
+    }
+    
+    localStorage.setItem('lastUserName', currentUserName || '')
+    lastUserName.value = currentUserName || ''
+    
     isLoggedIn.value = true
     userInfo.value = {
       id: 'user_' + Date.now(),
@@ -36,7 +48,6 @@ export const useUserStore = defineStore('user', () => {
     return userInfo.value
   }
 
-  // 游客登录（不保存订单）
   const loginAsGuest = () => {
     isLoggedIn.value = false
     userInfo.value = {
@@ -47,22 +58,17 @@ export const useUserStore = defineStore('user', () => {
     saveToLocalStorage()
   }
 
-  // 退出登录
   const logout = () => {
     isLoggedIn.value = false
     userInfo.value = null
     localStorage.removeItem('isLoggedIn')
     localStorage.removeItem('userInfo')
-    // 清除游客订单数据
-    localStorage.removeItem('orders')
   }
 
-  // 更新消费金额
   const updateSpending = (amount) => {
     if (isLoggedIn.value && userInfo.value) {
       userInfo.value.totalSpent = (userInfo.value.totalSpent || 0) + amount
       
-      // 检查是否满足VIP条件
       if (userInfo.value.totalSpent >= 500 && !userInfo.value.isVIP) {
         userInfo.value.isVIP = true
         userInfo.value.vipSince = new Date().toISOString()
@@ -72,7 +78,6 @@ export const useUserStore = defineStore('user', () => {
     }
   }
 
-  // 手动升级为VIP（用于测试）
   const upgradeToVIP = () => {
     if (isLoggedIn.value && userInfo.value) {
       userInfo.value.isVIP = true
@@ -81,7 +86,6 @@ export const useUserStore = defineStore('user', () => {
     }
   }
 
-  // 初始化
   if (!isLoggedIn.value && !userInfo.value) {
     loginAsGuest()
   }

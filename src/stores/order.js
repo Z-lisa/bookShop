@@ -5,20 +5,25 @@ import { useUserStore } from './user'
 export const useOrderStore = defineStore('order', () => {
   const userStore = useUserStore()
   
-  // 根据用户类型存储不同的订单数据
   const getStorageKey = () => {
     return userStore.isGuest ? 'guest_orders' : 'orders'
   }
   
-  const orders = ref(JSON.parse(localStorage.getItem(getStorageKey()) || '[]'))
+  const orders = ref([])
+
+  const initOrders = () => {
+    const key = getStorageKey()
+    orders.value = JSON.parse(localStorage.getItem(key) || '[]')
+  }
 
   const saveToLocalStorage = () => {
-    // 游客不保存订单数据
     if (userStore.isGuest) {
       return
     }
     localStorage.setItem(getStorageKey(), JSON.stringify(orders.value))
   }
+
+  initOrders()
 
   const pendingOrders = computed(() => {
     return orders.value.filter(order => order.status === 'pending')
@@ -37,19 +42,16 @@ export const useOrderStore = defineStore('order', () => {
   })
 
   const createOrder = (orderData) => {
-    // 应用VIP折扣
-    const originalPrice = orderData.totalPrice
-    const discountedPrice = userStore.isVIP ? originalPrice * userStore.vipDiscount : originalPrice
-    
     const newOrder = {
       id: 'BK' + Date.now().toString().slice(-10),
       items: orderData.items,
-      totalPrice: discountedPrice,
-      originalPrice: originalPrice, // 保存原价
-      discount: userStore.isVIP ? userStore.vipDiscount : 1,
+      totalPrice: orderData.totalPrice,
+      originalPrice: orderData.originalPrice || orderData.totalPrice,
+      vipDiscount: orderData.vipDiscount || 1,
+      couponDiscount: orderData.couponDiscount || 0,
       isVIPOrder: userStore.isVIP,
       address: orderData.address,
-      note: orderData.note || '', // 订单备注
+      note: orderData.note || '',
       status: 'pending',
       createTime: new Date().toLocaleString('zh-CN', { 
         year: 'numeric', 
@@ -153,6 +155,12 @@ export const useOrderStore = defineStore('order', () => {
     }
   }
 
+  const clearAllUserData = () => {
+    orders.value = []
+    localStorage.removeItem('orders')
+    localStorage.removeItem('guest_orders')
+  }
+
   return {
     orders,
     pendingOrders,
@@ -167,6 +175,7 @@ export const useOrderStore = defineStore('order', () => {
     updateOrderItems,
     getOrderById,
     getOrdersByStatus,
-    deleteOrder
+    deleteOrder,
+    clearAllUserData
   }
 })
