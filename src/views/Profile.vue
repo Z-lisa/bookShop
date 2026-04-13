@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen bg-gray-50 pb-16">
+  <div class="min-h-screen bg-gray-50 pb-24">
     <template v-if="activeTab === 'home'">
       <div class="bg-primary px-4 py-6">
         <div class="flex items-center gap-4">

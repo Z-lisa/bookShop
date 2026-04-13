@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen bg-gray-50 flex flex-col pb-16">
+  <div class="min-h-screen bg-gray-50 flex flex-col pb-24">
     <div class="bg-primary px-4 py-3">
       <div class="flex items-center gap-3">
         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" @click="goBack">

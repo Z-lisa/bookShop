@@ -7,7 +7,7 @@ export const useUserStore = defineStore('user', () => {
   const userInfo = ref(JSON.parse(localStorage.getItem('userInfo') || 'null'))
 
   const isGuest = computed(() => !isLoggedIn.value)
-  
+
   // VIP会员相关计算属性
   const isVIP = computed(() => userInfo.value?.isVIP || false)
   const vipDiscount = computed(() => isVIP.value ? 0.85 : 1) // 会员85折
@@ -19,8 +19,27 @@ export const useUserStore = defineStore('user', () => {
     localStorage.setItem('userInfo', JSON.stringify(userInfo.value))
   }
 
+  // 清空用户相关数据
+  const clearUserData = () => {
+    // 清空购物车
+    localStorage.removeItem('cart')
+    localStorage.removeItem('selectedItems')
+    // 清空收藏
+    localStorage.removeItem('favorites')
+    // 清空地址
+    localStorage.removeItem('addresses')
+    // 清空订单
+    localStorage.removeItem('orders')
+    localStorage.removeItem('guest_orders')
+    // 清空优惠券
+    localStorage.removeItem('userCoupons')
+  }
+
   // 登录
   const login = (userData) => {
+    // 切换用户时清空之前用户的数据
+    clearUserData()
+
     isLoggedIn.value = true
     userInfo.value = {
       id: 'user_' + Date.now(),
@@ -47,14 +66,14 @@ export const useUserStore = defineStore('user', () => {
     saveToLocalStorage()
   }
 
-  // 退出登录
+  // 退出登录 - 不清空数据，保留用户历史信息供下次登录恢复
   const logout = () => {
     isLoggedIn.value = false
     userInfo.value = null
     localStorage.removeItem('isLoggedIn')
     localStorage.removeItem('userInfo')
-    // 清除游客订单数据
-    localStorage.removeItem('orders')
+    // 注意：退出登录时不清空购物车、收藏、订单等数据
+    // 这样用户下次登录时可以恢复自己的历史信息
   }
 
   // 更新消费金额

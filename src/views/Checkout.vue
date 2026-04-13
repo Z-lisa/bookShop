@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen bg-gray-50 pb-24">
+  <div class="min-h-screen bg-gray-50 pb-36">
     <div class="bg-primary px-4 py-3">
       <div class="flex items-center gap-3">
         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" @click="goBack">
@@ -302,6 +302,7 @@ const createdOrderId = ref('')
 const selectedAddressId = ref('')
 const selectedCoupon = ref(null)
 const orderNote = ref('')
+const itemsToRemoveAfterPayment = ref([])
 
 const newAddress = ref({
   name: '',
@@ -317,7 +318,7 @@ const selectedAddress = computed(() => {
 })
 
 const editableItems = computed(() => {
-  return cartStore.getSelectedItems()
+  return cartStore.cartItems.filter(item => cartStore.selectedItems.includes(item.id))
 })
 
 const totalPrice = computed(() => {
@@ -400,6 +401,9 @@ const handleSubmitOrder = () => {
     couponStore.useCoupon(selectedCoupon.value.id)
   }
 
+  // 先保存选中的商品ID，用于支付成功后移除
+  const selectedItemIds = editableItems.value.map(item => item.id)
+
   createdOrderId.value = orderStore.createOrder({
     items: [...editableItems.value],
     totalPrice: totalPrice.value, // 传入原价，订单存储会应用VIP折扣
@@ -408,15 +412,22 @@ const handleSubmitOrder = () => {
     note: orderNote.value
   })
 
-  editableItems.value.forEach(item => {
-    cartStore.removeFromCart(item.id)
-  })
+  // 支付成功后再移除购物车商品
+  // 保存要移除的商品ID到ref，在handlePaySuccess中使用
+  itemsToRemoveAfterPayment.value = selectedItemIds
 
   showPayModal.value = true
 }
 
 const handlePaySuccess = (data) => {
   orderStore.payOrder(data.orderId, data.method)
+
+  // 支付成功后移除购物车商品
+  itemsToRemoveAfterPayment.value.forEach(itemId => {
+    cartStore.removeFromCart(itemId)
+  })
+  itemsToRemoveAfterPayment.value = []
+
   router.replace('/order-success')
 }
 

@@ -124,13 +124,17 @@ const payMethodText = computed(() => {
 })
 
 const close = () => {
+  // 重置状态
+  showPayResult.value = false
+  paySuccess.value = false
+  selectedMethod.value = 'wechat'
   emit('close')
 }
 
 const confirmPay = () => {
   showPayResult.value = true
   paySuccess.value = true
-  
+
   setTimeout(() => {
     emit('success', {
       orderId: props.orderId,
@@ -141,6 +145,8 @@ const confirmPay = () => {
 
 const goToOrderDetail = () => {
   showPayResult.value = false
+  paySuccess.value = false
+  selectedMethod.value = 'wechat'
   emit('close')
   router.push({ path: '/profile', query: { tab: 'orders' } })
 }

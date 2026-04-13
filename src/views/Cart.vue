@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen bg-gray-50 pb-24">
+  <div class="min-h-screen bg-gray-50 pb-28">
     <div class="bg-primary px-4 py-3">
       <h1 class="text-white text-lg font-bold">购物车</h1>
     </div>
@@ -111,9 +111,9 @@
           <img :src="book.cover" :alt="book.name" class="w-full h-28 object-cover rounded" />
           <p class="text-xs text-gray-700 mt-2 line-clamp-2">{{ book.name }}</p>
           <p class="text-xs text-primary font-bold mt-1">¥{{ book.price }}</p>
-          <button 
+          <button
             class="mt-1 px-2 py-1 bg-primary text-white text-xs rounded w-full"
-            @click.stop="cartStore.addToCart(book, 1)"
+            @click.stop="handleAddRecommend(book)"
           >
             加入购物车
           </button>
@@ -133,10 +133,12 @@
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useCartStore } from '../stores/cart'
+import { useUserStore } from '../stores/user'
 import { books } from '../data/books'
 
 const router = useRouter()
 const cartStore = useCartStore()
+const userStore = useUserStore()
 
 const showToast = ref(false)
 const toastMessage = ref('')
@@ -171,6 +173,14 @@ const handleDelete = (id) => {
 }
 
 const handleCheckout = () => {
+  // 游客不能结算
+  if (userStore.isGuest) {
+    showToastMessage('请先登录后再结算')
+    setTimeout(() => {
+      router.push('/login')
+    }, 1500)
+    return
+  }
   if (cartStore.selectedCount > 0) {
     router.push('/checkout')
   }
@@ -178,6 +188,19 @@ const handleCheckout = () => {
 
 const goShopping = () => {
   router.push('/')
+}
+
+const handleAddRecommend = (book) => {
+  // 游客不能加购物车
+  if (userStore.isGuest) {
+    showToastMessage('请先登录后再加入购物车')
+    setTimeout(() => {
+      router.push('/login')
+    }, 1500)
+    return
+  }
+  cartStore.addToCart(book, 1)
+  showToastMessage('已加入购物车')
 }
 
 const showToastMessage = (message) => {

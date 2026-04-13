@@ -1,5 +1,5 @@
 <template>
-  <div class="pb-16 bg-gray-50">
+  <div class="pb-24 bg-gray-50 min-h-screen">
     <div class="bg-primary sticky top-0 z-40">
       <div class="px-4 py-3">
         <div class="flex items-center gap-2">

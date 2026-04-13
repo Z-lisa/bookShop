@@ -1,11 +1,57 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
+import { useUserStore } from './user'
 
 export const useAddressStore = defineStore('address', () => {
-  const addresses = ref(JSON.parse(localStorage.getItem('addresses') || '[]'))
+  const userStore = useUserStore()
+
+  // 根据用户ID获取存储key
+  const getStorageKey = () => {
+    const userId = userStore.userInfo?.id || 'guest'
+    return `addresses_${userId}`
+  }
+
+  const addresses = ref([])
+
+  // 加载地址数据
+  const loadAddresses = () => {
+    const key = getStorageKey()
+    const stored = localStorage.getItem(key)
+    if (stored) {
+      addresses.value = JSON.parse(stored)
+    } else {
+      // 默认地址只给已登录用户
+      if (!userStore.isGuest && addresses.value.length === 0) {
+        addresses.value = [
+          {
+            id: 'addr_default',
+            name: '张三',
+            phone: '13800138000',
+            province: '北京市',
+            city: '北京市',
+            district: '朝阳区',
+            detail: '建国路88号SOHO现代城A座1201室',
+            isDefault: true
+          }
+        ]
+        saveToLocalStorage()
+      } else {
+        addresses.value = []
+      }
+    }
+  }
+
+  // 初始化加载
+  loadAddresses()
+
+  // 监听用户变化，重新加载地址
+  watch(() => userStore.userInfo?.id, () => {
+    loadAddresses()
+  })
 
   const saveToLocalStorage = () => {
-    localStorage.setItem('addresses', JSON.stringify(addresses.value))
+    const key = getStorageKey()
+    localStorage.setItem(key, JSON.stringify(addresses.value))
   }
 
   const defaultAddress = () => {
@@ -51,22 +97,6 @@ export const useAddressStore = defineStore('address', () => {
 
   const getAddressById = (id) => {
     return addresses.value.find(a => a.id === id)
-  }
-
-  if (addresses.value.length === 0) {
-    addresses.value = [
-      {
-        id: 'addr_default',
-        name: '张三',
-        phone: '138****8888',
-        province: '北京市',
-        city: '北京市',
-        district: '朝阳区',
-        detail: '建国路xx号xx小区xx号楼xx单元xx室',
-        isDefault: true
-      }
-    ]
-    saveToLocalStorage()
   }
 
   return {
