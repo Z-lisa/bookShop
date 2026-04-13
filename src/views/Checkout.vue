@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen bg-gray-50 pb-24">
+  <div class="min-h-screen bg-gray-50 pb-32">
     <div class="bg-primary px-4 py-3">
       <div class="flex items-center gap-3">
         <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" @click="goBack">
@@ -113,7 +113,7 @@
       </div>
     </div>
 
-    <div class="fixed bottom-14 left-0 right-0 bg-white border-t px-4 py-3 z-40" style="padding-bottom: calc(3rem + env(safe-area-inset-bottom));">
+    <div class="fixed bottom-14 left-0 right-0 bg-white border-t px-4 py-3 z-40" style="padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));">
       <button 
         class="w-full h-11 rounded-lg bg-primary text-white font-medium"
         @click="handleSubmitOrder"
@@ -261,7 +261,7 @@
 
     <PayModal 
       :show="showPayModal" 
-      :total-price="finalPrice"
+      :total-price="createdOrderPrice"
       :order-id="createdOrderId"
       @close="showPayModal = false"
       @success="handlePaySuccess"
@@ -299,6 +299,7 @@ const showCouponModal = ref(false)
 const showToast = ref(false)
 const toastMessage = ref('')
 const createdOrderId = ref('')
+const createdOrderPrice = ref(0)
 const selectedAddressId = ref('')
 const selectedCoupon = ref(null)
 const orderNote = ref('')
@@ -402,11 +403,15 @@ const handleSubmitOrder = () => {
 
   createdOrderId.value = orderStore.createOrder({
     items: [...editableItems.value],
-    totalPrice: totalPrice.value, // 传入原价，订单存储会应用VIP折扣
+    totalPrice: finalPrice.value,
+    originalPrice: totalPrice.value,
+    vipDiscount: userStore.isVIP ? userStore.vipDiscount : 1,
+    couponDiscount: discount.value,
     address: selectedAddress.value,
     coupon: selectedCoupon.value,
     note: orderNote.value
   })
+  createdOrderPrice.value = finalPrice.value
 
   editableItems.value.forEach(item => {
     cartStore.removeFromCart(item.id)

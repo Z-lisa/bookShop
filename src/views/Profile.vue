@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen bg-gray-50 pb-16">
+  <div class="min-h-screen bg-gray-50 pb-24">
     <template v-if="activeTab === 'home'">
       <div class="bg-primary px-4 py-6">
         <div class="flex items-center gap-4">
@@ -283,6 +283,8 @@ import { useFavoritesStore } from '../stores/favorites'
 import { useOrderStore } from '../stores/order'
 import { useUserStore } from '../stores/user'
 import { useCouponStore } from '../stores/coupon'
+import { useCartStore } from '../stores/cart'
+import { useAddressStore } from '../stores/address'
 import PayModal from '../components/PayModal.vue'
 
 const router = useRouter()
@@ -291,6 +293,8 @@ const favoritesStore = useFavoritesStore()
 const orderStore = useOrderStore()
 const userStore = useUserStore()
 const couponStore = useCouponStore()
+const cartStore = useCartStore()
+const addressStore = useAddressStore()
 
 const activeTab = ref('home')
 const orderStatus = ref('all')

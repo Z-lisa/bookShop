@@ -53,6 +53,11 @@ export const useAddressStore = defineStore('address', () => {
     return addresses.value.find(a => a.id === id)
   }
 
+  const clearAllUserData = () => {
+    addresses.value = []
+    localStorage.removeItem('addresses')
+  }
+
   if (addresses.value.length === 0) {
     addresses.value = [
       {
@@ -76,6 +81,7 @@ export const useAddressStore = defineStore('address', () => {
     updateAddress,
     deleteAddress,
     setDefault,
-    getAddressById
+    getAddressById,
+    clearAllUserData
   }
 })

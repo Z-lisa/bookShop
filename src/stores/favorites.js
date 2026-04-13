@@ -42,6 +42,11 @@ export const useFavoritesStore = defineStore('favorites', () => {
     }
   }
 
+  const clearAllUserData = () => {
+    favorites.value = []
+    localStorage.removeItem('favorites')
+  }
+
   const favoritesCount = computed(() => favorites.value.length)
 
   return {
@@ -50,6 +55,7 @@ export const useFavoritesStore = defineStore('favorites', () => {
     addFavorite,
     removeFavorite,
     toggleFavorite,
+    clearAllUserData,
     favoritesCount
   }
 })

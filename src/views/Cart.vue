@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen bg-gray-50 pb-24">
+  <div class="min-h-screen bg-gray-50 pb-32">
     <div class="bg-primary px-4 py-3">
       <h1 class="text-white text-lg font-bold">购物车</h1>
     </div>
@@ -113,7 +113,7 @@
           <p class="text-xs text-primary font-bold mt-1">¥{{ book.price }}</p>
           <button 
             class="mt-1 px-2 py-1 bg-primary text-white text-xs rounded w-full"
-            @click.stop="cartStore.addToCart(book, 1)"
+            @click.stop="handleAddToCart(book)"
           >
             加入购物车
           </button>
@@ -133,10 +133,12 @@
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useCartStore } from '../stores/cart'
+import { useUserStore } from '../stores/user'
 import { books } from '../data/books'
 
 const router = useRouter()
 const cartStore = useCartStore()
+const userStore = useUserStore()
 
 const showToast = ref(false)
 const toastMessage = ref('')
@@ -144,10 +146,8 @@ const toastMessage = ref('')
 const recommendBooks = computed(() => {
   const cartBookIds = cartStore.cartItems.map(item => item.id)
   
-  // 排除购物车中已有的商品
   const availableBooks = books.filter(book => !cartBookIds.includes(book.id))
   
-  // 简单推荐逻辑：按评分和销量排序，取前4个
   return availableBooks
     .sort((a, b) => {
       const scoreA = a.rating * 0.6 + (a.sales || 0) * 0.4
@@ -171,9 +171,22 @@ const handleDelete = (id) => {
 }
 
 const handleCheckout = () => {
+  if (userStore.isGuest) {
+    showToastMessage('请先登录')
+    return
+  }
   if (cartStore.selectedCount > 0) {
     router.push('/checkout')
   }
+}
+
+const handleAddToCart = (book) => {
+  if (userStore.isGuest) {
+    showToastMessage('请先登录')
+    return
+  }
+  cartStore.addToCart(book, 1)
+  showToastMessage('已加入购物车')
 }
 
 const goShopping = () => {

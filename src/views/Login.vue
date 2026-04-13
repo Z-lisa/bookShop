@@ -58,10 +58,18 @@
 import { ref, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useUserStore } from '../stores/user'
+import { useCartStore } from '../stores/cart'
+import { useFavoritesStore } from '../stores/favorites'
+import { useOrderStore } from '../stores/order'
+import { useAddressStore } from '../stores/address'
 
 const router = useRouter()
 const route = useRoute()
 const userStore = useUserStore()
+const cartStore = useCartStore()
+const favoritesStore = useFavoritesStore()
+const orderStore = useOrderStore()
+const addressStore = useAddressStore()
 
 const form = ref({
   name: 'user',
@@ -75,11 +83,15 @@ const isFormValid = computed(() => {
 const handleLogin = () => {
   if (!isFormValid.value) return
   
+  cartStore.clearAllUserData()
+  favoritesStore.clearAllUserData()
+  orderStore.clearAllUserData()
+  addressStore.clearAllUserData()
+  
   userStore.login({
     name: form.value.name
   })
   
-  // 登录后跳转到原页面或首页
   const redirect = route.query.redirect || '/'
   router.replace(redirect)
 }

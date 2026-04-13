@@ -96,6 +96,13 @@ export const useCartStore = defineStore('cart', () => {
     saveToLocalStorage()
   }
 
+  const clearAllUserData = () => {
+    cartItems.value = []
+    selectedItems.value = []
+    localStorage.removeItem('cart')
+    localStorage.removeItem('selectedItems')
+  }
+
   const getSelectedItems = () => {
     return cartItems.value.filter(item => selectedItems.value.includes(item.id))
   }
@@ -114,6 +121,7 @@ export const useCartStore = defineStore('cart', () => {
     toggleSelect,
     selectAll,
     clearCart,
+    clearAllUserData,
     getSelectedItems
   }
 })
