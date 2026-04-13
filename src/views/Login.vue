@@ -58,10 +58,18 @@
 import { ref, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useUserStore } from '../stores/user'
+import { useOrderStore } from '../stores/order'
+import { useCartStore } from '../stores/cart'
+import { useFavoritesStore } from '../stores/favorites'
+import { useAddressStore } from '../stores/address'
 
 const router = useRouter()
 const route = useRoute()
 const userStore = useUserStore()
+const orderStore = useOrderStore()
+const cartStore = useCartStore()
+const favoritesStore = useFavoritesStore()
+const addressStore = useAddressStore()
 
 const form = ref({
   name: 'user',
@@ -79,6 +87,13 @@ const handleLogin = () => {
     name: form.value.name
   })
   
+  // 重新加载各store的数据
+  orderStore.loadOrders()
+  cartStore.cartItems = JSON.parse(localStorage.getItem('cart') || '[]')
+  cartStore.selectedItems = JSON.parse(localStorage.getItem('selectedItems') || '[]')
+  favoritesStore.favorites = JSON.parse(localStorage.getItem('favorites') || '[]')
+  addressStore.addresses = JSON.parse(localStorage.getItem('addresses') || '[]')
+  
   // 登录后跳转到原页面或首页
   const redirect = route.query.redirect || '/'
   router.replace(redirect)
@@ -86,6 +101,8 @@ const handleLogin = () => {
 
 const handleGuestLogin = () => {
   userStore.loginAsGuest()
+  // 重新加载订单数据（游客订单）
+  orderStore.loadOrders()
   const redirect = route.query.redirect || '/'
   router.replace(redirect)
 }

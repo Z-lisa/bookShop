@@ -195,7 +195,7 @@
               <label class="text-xs text-gray-500">详细地址</label>
               <input v-model="newAddress.detail" type="text" class="w-full mt-1 p-3 border rounded-lg text-sm" placeholder="街道、楼栋、门牌号" />
             </div>
-            <button class="w-full h-11 rounded-lg bg-primary text-white font-medium mt-4" @click="saveNewAddress">
+            <button class="w-full h-11 rounded-lg bg-primary text-white font-medium mt-4 mb-8" @click="saveNewAddress">
               保存地址
             </button>
           </div>
@@ -261,7 +261,7 @@
 
     <PayModal 
       :show="showPayModal" 
-      :total-price="finalPrice"
+      :total-price="paymentAmount"
       :order-id="createdOrderId"
       @close="showPayModal = false"
       @success="handlePaySuccess"
@@ -302,6 +302,7 @@ const createdOrderId = ref('')
 const selectedAddressId = ref('')
 const selectedCoupon = ref(null)
 const orderNote = ref('')
+const paymentAmount = ref(0)
 
 const newAddress = ref({
   name: '',
@@ -407,6 +408,9 @@ const handleSubmitOrder = () => {
     coupon: selectedCoupon.value,
     note: orderNote.value
   })
+
+  // 先保存支付金额，再清空购物车
+  paymentAmount.value = finalPrice.value
 
   editableItems.value.forEach(item => {
     cartStore.removeFromCart(item.id)

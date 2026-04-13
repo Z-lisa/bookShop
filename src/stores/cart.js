@@ -1,13 +1,32 @@
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
+import { useUserStore } from './user'
 
 export const useCartStore = defineStore('cart', () => {
-  const cartItems = ref(JSON.parse(localStorage.getItem('cart') || '[]'))
-  const selectedItems = ref(JSON.parse(localStorage.getItem('selectedItems') || '[]'))
+  const userStore = useUserStore()
+  
+  const getStorageKey = (key) => {
+    return `${userStore.getUserStoragePrefix()}${key}`
+  }
+  
+  const cartItems = ref([])
+  const selectedItems = ref([])
+
+  const loadCart = () => {
+    cartItems.value = JSON.parse(localStorage.getItem(getStorageKey('cart')) || '[]')
+    selectedItems.value = JSON.parse(localStorage.getItem(getStorageKey('selectedItems')) || '[]')
+  }
+
+  loadCart()
+
+  // 监听用户变化，重新加载数据
+  watch(() => userStore.userInfo?.id, () => {
+    loadCart()
+  })
 
   const saveToLocalStorage = () => {
-    localStorage.setItem('cart', JSON.stringify(cartItems.value))
-    localStorage.setItem('selectedItems', JSON.stringify(selectedItems.value))
+    localStorage.setItem(getStorageKey('cart'), JSON.stringify(cartItems.value))
+    localStorage.setItem(getStorageKey('selectedItems'), JSON.stringify(selectedItems.value))
   }
 
   const totalItems = computed(() => {

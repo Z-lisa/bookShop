@@ -13,7 +13,7 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
           </svg>
         </div>
-        <div @click="toggleFavorite" class="p-2">
+        <div @click="handleToggleFavorite" class="p-2">
           <svg class="w-7 h-7" :class="isFavorite ? 'text-red-500' : 'text-white'" fill="currentColor" viewBox="0 0 24 24">
             <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
           </svg>
@@ -264,11 +264,19 @@
         <span class="w-10 text-center text-gray-800">{{ quantity }}</span>
         <button class="w-9 h-9 flex items-center justify-center text-gray-600" @click="increaseQuantity">+</button>
       </div>
-      <button class="flex-1 h-11 rounded-lg border border-primary text-primary font-medium" @click="handleAddToCart">
-        加入购物车
+      <button 
+        class="flex-1 h-11 rounded-lg border border-primary text-primary font-medium" 
+        :class="userStore.isGuest ? 'opacity-50' : ''"
+        @click="handleAddToCart"
+      >
+        {{ userStore.isGuest ? '请先登录' : '加入购物车' }}
       </button>
-      <button class="flex-1 h-11 rounded-lg bg-primary text-white font-medium" @click="handleBuyNow">
-        立即购买
+      <button 
+        class="flex-1 h-11 rounded-lg bg-primary text-white font-medium" 
+        :class="userStore.isGuest ? 'opacity-50' : ''"
+        @click="handleBuyNow"
+      >
+        {{ userStore.isGuest ? '请先登录' : '立即购买' }}
       </button>
     </div>
 
@@ -372,7 +380,7 @@
                 :key="n"
                 class="w-10 h-10 rounded-full flex items-center justify-center text-2xl transition-colors"
                 :class="n <= newReview.rating ? 'text-yellow-400' : 'text-gray-300'"
-                @click="newReview.rating = n"
+                @click="setRating(n)"
               >
                 ⭐
               </button>
@@ -420,6 +428,9 @@ const route = useRoute()
 const router = useRouter()
 const cartStore = useCartStore()
 const favoritesStore = useFavoritesStore()
+import { useUserStore } from '../stores/user'
+
+const userStore = useUserStore()
 
 const book = ref(null)
 const showDescription = ref(true)
@@ -493,7 +504,12 @@ const increaseQuantity = () => {
   }
 }
 
-const toggleFavorite = () => {
+const handleToggleFavorite = () => {
+  if (userStore.isGuest) {
+    showToastMessage('请先登录')
+    router.push('/login')
+    return
+  }
   if (book.value) {
     favoritesStore.toggleFavorite(book.value)
     showToastMessage(isFavorite.value ? '已取消收藏' : '收藏成功')
@@ -513,6 +529,11 @@ const showToastMessage = (message) => {
 }
 
 const handleAddToCart = () => {
+  if (userStore.isGuest) {
+    showToastMessage('请先登录')
+    router.push('/login')
+    return
+  }
   if (book.value) {
     cartStore.addToCart(book.value, quantity.value)
     showToastMessage('已加入购物车')
@@ -520,6 +541,11 @@ const handleAddToCart = () => {
 }
 
 const handleBuyNow = () => {
+  if (userStore.isGuest) {
+    showToastMessage('请先登录')
+    router.push('/login')
+    return
+  }
   if (book.value) {
     cartStore.addToCart(book.value, quantity.value)
     router.push('/checkout')
@@ -536,6 +562,29 @@ const stopSlideTimer = () => {
   if (slideTimer) {
     clearInterval(slideTimer)
     slideTimer = null
+  }
+}
+
+const setRating = (n) => {
+  newReview.value.rating = n
+}
+
+const submitReview = () => {
+  if (!newReview.value.content.trim()) {
+    showToastMessage('请输入评价内容')
+    return
+  }
+  if (book.value && book.value.reviews) {
+    book.value.reviews.unshift({
+      user: userStore.userInfo?.name || '匿名用户',
+      rating: newReview.value.rating,
+      content: newReview.value.content,
+      date: new Date().toLocaleDateString('zh-CN'),
+      likes: 0
+    })
+    showAddReview.value = false
+    newReview.value = { rating: 5, content: '' }
+    showToastMessage('评价提交成功')
   }
 }
 

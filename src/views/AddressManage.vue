@@ -160,7 +160,7 @@
         </div>
 
         <button 
-          class="w-full h-12 rounded-lg bg-primary text-white font-medium mt-6"
+          class="w-full h-12 rounded-lg bg-primary text-white font-medium mt-6 mb-8"
           :disabled="!isFormValid"
           :class="!isFormValid ? 'opacity-50' : ''"
           @click="saveAddress"

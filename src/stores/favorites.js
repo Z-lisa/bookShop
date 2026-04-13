@@ -1,11 +1,29 @@
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
+import { useUserStore } from './user'
 
 export const useFavoritesStore = defineStore('favorites', () => {
-  const favorites = ref(JSON.parse(localStorage.getItem('favorites') || '[]'))
+  const userStore = useUserStore()
+  
+  const getStorageKey = () => {
+    return `${userStore.getUserStoragePrefix()}favorites`
+  }
+  
+  const favorites = ref([])
+
+  const loadFavorites = () => {
+    favorites.value = JSON.parse(localStorage.getItem(getStorageKey()) || '[]')
+  }
+
+  loadFavorites()
+
+  // 监听用户变化，重新加载数据
+  watch(() => userStore.userInfo?.id, () => {
+    loadFavorites()
+  })
 
   const saveToLocalStorage = () => {
-    localStorage.setItem('favorites', JSON.stringify(favorites.value))
+    localStorage.setItem(getStorageKey(), JSON.stringify(favorites.value))
   }
 
   const isFavorite = (bookId) => {
